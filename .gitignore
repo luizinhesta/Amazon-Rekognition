@@ -1,0 +1,20 @@
+# Vídeos
+*.mp4
+*.mov
+
+# Resultados gerados
+results/
+!backend/results/
+
+# Ambiente
+.env
+.env.*
+
+# Dependências e caches
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+.hypothesis/
+.venv/
+venv/

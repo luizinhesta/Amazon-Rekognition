@@ -1,0 +1,39 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "S3GravarResultados",
+      "Effect": "Allow",
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::<BUCKET_PROCESSAMENTO>/results/*"
+    },
+    {
+      "Sid": "DynamoDBClaimEStatus",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:GetItem",
+        "dynamodb:UpdateItem"
+      ],
+      "Resource": "arn:aws:dynamodb:<REGIAO>:<ACCOUNT_ID>:table/<TABELA_STATUS>"
+    },
+    {
+      "Sid": "RekognitionColetarResultados",
+      "Effect": "Allow",
+      "Action": [
+        "rekognition:GetCelebrityRecognition",
+        "rekognition:GetFaceDetection"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "LogsCloudWatchDaFuncaoResultados",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:<REGIAO>:<ACCOUNT_ID>:log-group:/aws/lambda/<NOME_FUNCAO_RESULTADOS>:*"
+    }
+  ]
+}

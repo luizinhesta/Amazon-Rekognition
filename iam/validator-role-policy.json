@@ -1,0 +1,54 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "S3LerERemoverUploads",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:DeleteObject"
+      ],
+      "Resource": "arn:aws:s3:::<BUCKET_PROCESSAMENTO>/uploads/*"
+    },
+    {
+      "Sid": "DynamoDBRegistroDeStatus",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:GetItem",
+        "dynamodb:PutItem",
+        "dynamodb:UpdateItem"
+      ],
+      "Resource": "arn:aws:dynamodb:<REGIAO>:<ACCOUNT_ID>:table/<TABELA_STATUS>"
+    },
+    {
+      "Sid": "RekognitionIniciarAnalises",
+      "Effect": "Allow",
+      "Action": [
+        "rekognition:StartCelebrityRecognition",
+        "rekognition:StartFaceDetection"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "PassarPapelDeServicoApenasAoRekognition",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": "arn:aws:iam::<ACCOUNT_ID>:role/<NOME_PAPEL_REKOGNITION>",
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "rekognition.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Sid": "LogsCloudWatchDaFuncaoValidadora",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:<REGIAO>:<ACCOUNT_ID>:log-group:/aws/lambda/<NOME_FUNCAO_VALIDADORA>:*"
+    }
+  ]
+}

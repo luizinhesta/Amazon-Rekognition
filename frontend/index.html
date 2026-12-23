@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Movie Recognition</title>
+  <meta name="description" content="AI Movie Recognition - Amazon Rekognition">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">&#127916;</span>
+      <div class="brand-text">
+        <h1 class="title">AI Movie Recognition</h1>
+        <p class="subtitle">Amazon Rekognition</p>
+      </div>
+    </div>
+    <div class="upload-area">
+      <input type="file" id="file-input" accept="video/mp4,.mp4" hidden>
+      <button type="button" id="upload-button" class="btn btn-primary">Enviar vídeo</button>
+    </div>
+  </header>
+
+  <section class="upload-status" aria-live="polite">
+    <div id="progress-wrap" class="progress-wrap" hidden>
+      <div class="progress-label">
+        <span id="progress-text">Enviando…</span>
+        <span id="progress-percent">0%</span>
+      </div>
+      <progress id="upload-progress" class="progress" max="100" value="0"></progress>
+    </div>
+    <p id="message" class="message" role="status" hidden></p>
+  </section>
+
+  <main class="layout">
+    <section class="col col-left" aria-label="Player">
+      <div class="panel player-panel">
+        <div id="player-wrap" class="player-wrap">
+          <video id="video" class="video" controls playsinline preload="metadata" crossorigin="anonymous"></video>
+          <canvas id="overlay" class="overlay"></canvas>
+          <div id="player-placeholder" class="player-placeholder">
+            <p>Selecione um vídeo na biblioteca ou envie um novo.</p>
+          </div>
+        </div>
+        <p id="video-status" class="video-status" hidden></p>
+      </div>
+
+      <div class="panel library-panel">
+        <h2 class="panel-title">Biblioteca</h2>
+        <ul id="library-list" class="library-list"></ul>
+        <p id="library-empty" class="empty" hidden>Nenhum vídeo enviado ainda.</p>
+        <div id="library-actors" class="library-actors" hidden>
+          <h3 class="panel-subtitle">Celebridades reconhecidas</h3>
+          <ul id="library-actors-list" class="chips"></ul>
+        </div>
+      </div>
+    </section>
+
+    <aside class="col col-right">
+      <section class="panel actor-panel" aria-label="Ficha do ator" aria-live="polite">
+        <h2 class="panel-title">Ator em cena</h2>
+        <div id="actor-card" class="actor-card" hidden>
+          <canvas id="actor-photo-canvas" class="actor-photo" width="240" height="300" hidden></canvas>
+          <img id="actor-photo" class="actor-photo" alt="Foto do ator" hidden>
+          <div class="actor-info">
+            <h3 id="actor-name" class="actor-name"></h3>
+            <p class="actor-status"><span class="badge" id="actor-status">Reconhecido</span></p>
+            <p class="actor-confidence">Confiança: <strong id="actor-confidence">0%</strong></p>
+          </div>
+        </div>
+        <p id="actor-empty" class="empty">Nenhum ator identificado neste momento</p>
+      </section>
+
+      <section class="panel gallery-panel" aria-label="Galeria de atores">
+        <div class="gallery-header">
+          <h2 class="panel-title">Galeria</h2>
+          <span class="count">Total: <strong id="gallery-count">0</strong></span>
+        </div>
+        <ul id="gallery-list" class="gallery-list"></ul>
+        <p id="gallery-empty" class="empty">Nenhum ator identificado ainda.</p>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    <small>AI Movie Recognition &middot; Amazon Rekognition</small>
+  </footer>
+
+  <!-- Elementos de apoio ao recorte de rosto (portraits.js) -->
+  <canvas id="capture-canvas" hidden></canvas>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

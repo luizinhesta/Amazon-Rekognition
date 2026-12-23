@@ -1,0 +1,27 @@
+{
+  "Version": "2012-10-17",
+  "Id": "PoliticaDeAcessoDoTopicoRekognition",
+  "Statement": [
+    {
+      "Sid": "PermitirPublicacaoSomentePeloPapelDoRekognition",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::<ACCOUNT_ID>:role/<NOME_PAPEL_REKOGNITION>"
+      },
+      "Action": "sns:Publish",
+      "Resource": "arn:aws:sns:<REGIAO>:<ACCOUNT_ID>:AmazonRekognition-<NOME_TOPICO>"
+    },
+    {
+      "Sid": "NegarAcessoSemTls",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": "sns:Publish",
+      "Resource": "arn:aws:sns:<REGIAO>:<ACCOUNT_ID>:AmazonRekognition-<NOME_TOPICO>",
+      "Condition": {
+        "Bool": {
+          "aws:SecureTransport": "false"
+        }
+      }
+    }
+  ]
+}

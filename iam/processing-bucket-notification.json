@@ -1,0 +1,25 @@
+{
+  "LambdaFunctionConfigurations": [
+    {
+      "Id": "UploadsMp4ParaLambdaValidadora",
+      "LambdaFunctionArn": "arn:aws:lambda:<REGIAO>:<ACCOUNT_ID>:function:<NOME_FUNCAO_VALIDADORA>",
+      "Events": [
+        "s3:ObjectCreated:*"
+      ],
+      "Filter": {
+        "Key": {
+          "FilterRules": [
+            {
+              "Name": "prefix",
+              "Value": "uploads/"
+            },
+            {
+              "Name": "suffix",
+              "Value": ".mp4"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
