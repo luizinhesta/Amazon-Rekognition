@@ -11,12 +11,23 @@ import { buildIndex, activeAt } from './timeline.js';
 import { createSpotlight } from './spotlight.js';
 import { createGallery } from './gallery.js';
 import { createPortraitProvider } from './portraits.js';
+import { convertFaceSearch } from './facesearch.js';
 
 export const MSG_SEM_ATOR = 'Nenhum ator identificado neste momento';
 export const MSG_SEM_GALERIA = 'Nenhum ator identificado ainda.';
 export const MSG_ENVIO_OK = 'Vídeo enviado. A análise foi iniciada.';
 export const MSG_ENVIO_DESABILITADO = 'Os envios estão temporariamente desabilitados.';
 export const MSG_RESULTADOS_FALHA = 'Não foi possível carregar os resultados do vídeo.';
+export const MSG_FS_EM_ANDAMENTO = 'A pesquisa facial em coleção ainda está em andamento.';
+export const MSG_FS_FALHOU = 'A pesquisa facial em coleção falhou para este vídeo.';
+export const MSG_FS_NAO_EXECUTADA = 'A pesquisa facial em coleção ainda não foi executada para este vídeo.';
+
+/** Mensagem em português para o modo Coleção indisponível, conforme `faceSearchStatus`. */
+export function faceSearchUnavailableMessage(status) {
+  if (status === 'IN_PROGRESS') return MSG_FS_EM_ANDAMENTO;
+  if (status === 'FAILED') return MSG_FS_FALHOU;
+  return MSG_FS_NAO_EXECUTADA;
+}
 
 /** Formata a confiança (0 a 100) como porcentagem com uma casa decimal. */
 export function formatConfidence(value) {
@@ -65,6 +76,9 @@ export function init(cfg = defaultConfig) {
     galleryCount: byId('gallery-count'),
     galleryList: byId('gallery-list'),
     galleryEmpty: byId('gallery-empty'),
+    modeToggle: byId('mode-toggle'),
+    modeNative: byId('mode-native'),
+    modeCollection: byId('mode-collection'),
   };
 
   let runtime = mergeRuntimeConfig(cfg, null);
@@ -80,6 +94,13 @@ export function init(cfg = defaultConfig) {
   const gallery = createGallery();
   let currentActorId = null;
   const galleryNodes = new Map(); // celebrityId -> <li>
+
+  // Alternador Nativo | Coleção (só com faceSearchEnabled em GET /config)
+  let faceSearchEnabled = false;
+  let currentVideo = null;
+  let nativeData = null; // { detections, actors } do JSON nativo
+  let currentMode = 'native';
+  let modeSeq = 0;
 
   // ---------- Mensagens ----------
   function showMessage(text, kind) {
@@ -189,8 +210,70 @@ export function init(cfg = defaultConfig) {
     },
   });
 
+  function updateModeToggle() {
+    el.modeToggle.hidden = !(faceSearchEnabled && currentVideo && nativeData);
+    const native = currentMode === 'native';
+    el.modeNative.classList.toggle('active', native);
+    el.modeCollection.classList.toggle('active', !native);
+    el.modeNative.setAttribute('aria-pressed', String(native));
+    el.modeCollection.setAttribute('aria-pressed', String(!native));
+  }
+
+  /** Aplica um conjunto de detecções/atores (nativo ou convertido da coleção). */
+  function applyDataset(data) {
+    index = buildIndex(data.detections);
+    actorsById = new Map(data.actors.map((a) => [a.celebrityId, a]));
+    player.setDetections(data.detections);
+  }
+
+  function resetView() {
+    spotlight.reset();
+    resetGallery();
+    showActorEmpty();
+  }
+
+  async function switchMode(mode) {
+    if (!currentVideo || !nativeData || mode === currentMode) return;
+    const seq = ++modeSeq;
+    if (mode === 'native') {
+      currentMode = 'native';
+      updateModeToggle();
+      resetView();
+      applyDataset(nativeData);
+      return;
+    }
+    try {
+      // Busca o vídeo de novo: a pesquisa facial pode ter terminado depois da seleção.
+      const fresh = await api.getVideo(currentVideo.videoId);
+      if (seq !== modeSeq) return;
+      if (!fresh.faceSearchUrl) {
+        showMessage(faceSearchUnavailableMessage(fresh.faceSearchStatus), 'error');
+        return;
+      }
+      const fs = await api.fetchResults(fresh.faceSearchUrl);
+      if (seq !== modeSeq) return;
+      const namesById = new Map(nativeData.actors.map((a) => [a.celebrityId, a.name]));
+      const data = convertFaceSearch(fs, { namesById });
+      hideMessage();
+      currentMode = 'collection';
+      updateModeToggle();
+      resetView();
+      applyDataset(data);
+    } catch (e) {
+      if (seq === modeSeq) showMessage((e && e.message) || MSG_RESULTADOS_FALHA, 'error');
+    }
+  }
+
+  el.modeNative.addEventListener('click', () => switchMode('native'));
+  el.modeCollection.addEventListener('click', () => switchMode('collection'));
+
   function unloadVideo() {
     loadToken += 1;
+    modeSeq += 1;
+    currentVideo = null;
+    nativeData = null;
+    currentMode = 'native';
+    updateModeToggle();
     player.clear();
     index = [];
     actorsById = new Map();
@@ -213,15 +296,17 @@ export function init(cfg = defaultConfig) {
       if (token !== loadToken) return;
       const detections = Array.isArray(results && results.detections) ? results.detections : [];
       const actors = Array.isArray(results && results.actors) ? results.actors : [];
-      index = buildIndex(detections);
-      actorsById = new Map(actors.map((a) => [a.celebrityId, a]));
+      currentVideo = video;
+      nativeData = { detections, actors };
+      currentMode = 'native';
       provider = createPortraitProvider({
         portraitUrls: video.portraitUrls,
         videoUrl: video.videoUrl,
       });
       el.video.src = video.videoUrl;
       el.placeholder.hidden = true;
-      player.setDetections(detections);
+      applyDataset(nativeData);
+      updateModeToggle();
     } catch (e) {
       if (token !== loadToken) return;
       el.videoStatus.textContent = (e && e.message) || MSG_RESULTADOS_FALHA;
@@ -311,6 +396,8 @@ export function init(cfg = defaultConfig) {
       const remote = await api.getConfig();
       runtime = mergeRuntimeConfig(cfg, remote);
       spotlight = createSpotlight(runtime.params);
+      faceSearchEnabled = !!(remote && remote.faceSearchEnabled === true);
+      updateModeToggle();
       if (remote && remote.uploadsEnabled === false) {
         uploadsEnabled = false;
         el.uploadButton.disabled = true;

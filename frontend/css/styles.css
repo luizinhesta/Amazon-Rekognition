@@ -136,6 +136,15 @@ body {
 .status-completed { color: var(--green); border-color: var(--green); }
 .status-validating, .status-analyzing, .status-processing_results { color: var(--orange); border-color: var(--orange); }
 .status-rejected, .status-failed { color: var(--red); border-color: var(--red); }
+.library-list button {
+  appearance: none; width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-2);
+  color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s;
+}
+.library-list button:hover { border-color: var(--orange); }
+.library-list .video-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.library-list .video-date { color: var(--muted); font-size: .8rem; }
+.library-list .video-status { margin: 0; padding: 0; border: 0; font-size: .8rem; color: var(--orange-2); white-space: nowrap; }
 .chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .chips li { padding: 4px 10px; border-radius: 999px; background: var(--bg-2); border: 1px solid var(--border); font-size: .85rem; }
 
@@ -176,3 +185,8 @@ body {
   .upload-status { padding: 0 16px; }
   .title { font-size: 1.3rem; }
 }
+
+/* Alternador Nativo | Coleção (evolução opcional) */
+.mode-toggle { display: flex; gap: 8px; margin-bottom: 10px; }
+.mode-btn { padding: 6px 14px; font-size: .9rem; }
+.mode-btn.active { background: var(--orange); color: #000; }

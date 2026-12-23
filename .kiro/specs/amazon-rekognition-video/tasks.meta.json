@@ -179,6 +179,11 @@
         "executionId": "e6a38a15-ec7f-4ad6-a01e-524b55e9f5b8",
         "chatSessionId": "sess_72855dad-6563-4942-b051-f1caa9b9d0ea",
         "timestamp": 1798050542617
+      },
+      {
+        "executionId": "40dc90e1-657f-43c9-881d-9b6b0758e518",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798053945182
       }
     ],
     "7.1 Implementar `frontend/js/geometry.js` (`videoContentRect`, `boxToPixels`)": [
@@ -376,6 +381,11 @@
         "executionId": "e6a38a15-ec7f-4ad6-a01e-524b55e9f5b8",
         "chatSessionId": "sess_72855dad-6563-4942-b051-f1caa9b9d0ea",
         "timestamp": 1798050544219
+      },
+      {
+        "executionId": "40dc90e1-657f-43c9-881d-9b6b0758e518",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798053945939
       }
     ],
     "10. Políticas IAM de referência e configurações do console": [
@@ -400,6 +410,16 @@
         "executionId": "8763ffd7-a1fe-4704-859a-a9cf13ca7a14",
         "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
         "timestamp": 1798049974662
+      },
+      {
+        "executionId": "40dc90e1-657f-43c9-881d-9b6b0758e518",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798053949700
+      },
+      {
+        "executionId": "40dc90e1-657f-43c9-881d-9b6b0758e518",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054093964
       }
     ],
     "11.2 Escrever `ARQUITETURA.md` com diagrama Mermaid da arquitetura AWS, responsabilidades, fluxos, integrações, segurança e IAM": [
@@ -407,6 +427,16 @@
         "executionId": "8763ffd7-a1fe-4704-859a-a9cf13ca7a14",
         "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
         "timestamp": 1798049974783
+      },
+      {
+        "executionId": "40dc90e1-657f-43c9-881d-9b6b0758e518",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798053951740
+      },
+      {
+        "executionId": "40dc90e1-657f-43c9-881d-9b6b0758e518",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054095483
       }
     ],
     "11.3 Escrever `IMPLANTACAO.md` com o passo a passo manual pelo console, variáveis de ambiente, publicação do frontend e `uploadsEnabled`, sem IaC": [
@@ -414,6 +444,16 @@
         "executionId": "8763ffd7-a1fe-4704-859a-a9cf13ca7a14",
         "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
         "timestamp": 1798049974938
+      },
+      {
+        "executionId": "40dc90e1-657f-43c9-881d-9b6b0758e518",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798053954652
+      },
+      {
+        "executionId": "40dc90e1-657f-43c9-881d-9b6b0758e518",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054095858
       }
     ],
     "11.4 Escrever `TESTES.md` com os 11 testes detalhados": [
@@ -421,6 +461,16 @@
         "executionId": "8763ffd7-a1fe-4704-859a-a9cf13ca7a14",
         "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
         "timestamp": 1798049975140
+      },
+      {
+        "executionId": "40dc90e1-657f-43c9-881d-9b6b0758e518",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798053955998
+      },
+      {
+        "executionId": "40dc90e1-657f-43c9-881d-9b6b0758e518",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054097196
       }
     ],
     "13. Checkpoint final": [
@@ -428,6 +478,16 @@
         "executionId": "8763ffd7-a1fe-4704-859a-a9cf13ca7a14",
         "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
         "timestamp": 1798049975291
+      },
+      {
+        "executionId": "40dc90e1-657f-43c9-881d-9b6b0758e518",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054102011
+      },
+      {
+        "executionId": "40dc90e1-657f-43c9-881d-9b6b0758e518",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054150405
       }
     ],
     "3. Correlacionador": [
@@ -470,6 +530,270 @@
         "executionId": "8763ffd7-a1fe-4704-859a-a9cf13ca7a14",
         "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
         "timestamp": 1798050456488
+      }
+    ],
+    "11. Documentação em português do Brasil": [
+      {
+        "executionId": "40dc90e1-657f-43c9-881d-9b6b0758e518",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054097381
+      }
+    ],
+    "2.2 Escrever teste de propriedade do round trip do parser MP4": [
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054220390
+      },
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054231105
+      },
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054277905
+      }
+    ],
+    "7.2 Escrever teste de propriedade da conversão de coordenadas": [
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054233309
+      },
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054279144
+      }
+    ],
+    "2.4 Escrever teste de propriedade da decisão de validação": [
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054280835
+      },
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054398472
+      }
+    ],
+    "2.5 Escrever teste de propriedade dos tokens determinísticos": [
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054282567
+      },
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054400356
+      }
+    ],
+    "3.2 Escrever teste de propriedade das restrições da associação": [
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054284425
+      },
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054397905
+      }
+    ],
+    "3.3 Escrever teste de propriedade da ambiguidade": [
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054286254
+      },
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054399715
+      }
+    ],
+    "3.4 Escrever teste de propriedade da estrutura do JSON": [
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054288291
+      },
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054399202
+      }
+    ],
+    "2.7 Escrever teste de propriedade de eventos repetidos com stubs de DynamoDB e Rekognition": [
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054404965
+      },
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054468578
+      }
+    ],
+    "4.2 Escrever teste de propriedade da paginação completa": [
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054406933
+      },
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054470427
+      }
+    ],
+    "4.4 Escrever teste de propriedade do claim único com modelo de tabela em memória": [
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054409380
+      },
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054469847
+      }
+    ],
+    "5.2 Escrever teste de propriedade das URLs apenas para vídeos concluídos": [
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054411301
+      },
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054469333
+      }
+    ],
+    "5.3 Escrever teste de propriedade da rejeição de solicitações inválidas": [
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054413521
+      },
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054467795
+      }
+    ],
+    "7.4 Escrever teste de propriedade da consulta temporal": [
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054474593
+      },
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054521679
+      }
+    ],
+    "7.6 Escrever teste de propriedade da escolha do ator de maior destaque": [
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054476595
+      },
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054520378
+      }
+    ],
+    "7.7 Escrever teste de propriedade da histerese": [
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054478461
+      },
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054520881
+      }
+    ],
+    "7.9 Escrever teste de propriedade da galeria sem duplicidade": [
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054480476
+      },
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054522285
+      }
+    ],
+    "7.11 Escrever teste de propriedade da validação local de arquivo": [
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054482565
+      },
+      {
+        "executionId": "5767c4a9-c9d6-4a2b-8f58-96398330cfd2",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054519593
+      }
+    ],
+    "12.1 Adicionar rotas de `CreateCollection` e `IndexFaces` ao API_Backend, usando imagens de `portraits/`": [
+      {
+        "executionId": "d027741d-5c86-4b94-a089-ce366dcc1454",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054751145
+      },
+      {
+        "executionId": "d027741d-5c86-4b94-a089-ce366dcc1454",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054753982
+      },
+      {
+        "executionId": "d027741d-5c86-4b94-a089-ce366dcc1454",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054824742
+      }
+    ],
+    "12. Evolução opcional: pesquisa facial em coleção personalizada": [
+      {
+        "executionId": "d027741d-5c86-4b94-a089-ce366dcc1454",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054824914
+      }
+    ],
+    "12.2 Adicionar `StartFaceSearch` (com `ClientRequestToken`) e a coleta de `GetFaceSearch` com paginação, gravando `results/{videoId}.facesearch.json` sem alterar o JSON nativo": [
+      {
+        "executionId": "d027741d-5c86-4b94-a089-ce366dcc1454",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054828326
+      },
+      {
+        "executionId": "d027741d-5c86-4b94-a089-ce366dcc1454",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054950508
+      }
+    ],
+    "12.3 Adicionar o alternador entre resultado nativo e coleção no Frontend e atualizar a documentação": [
+      {
+        "executionId": "d027741d-5c86-4b94-a089-ce366dcc1454",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798054954539
+      },
+      {
+        "executionId": "d027741d-5c86-4b94-a089-ce366dcc1454",
+        "chatSessionId": "sess_2551cc07-46a6-42ec-bf40-9771a78aadab",
+        "timestamp": 1798055160009
       }
     ]
   }

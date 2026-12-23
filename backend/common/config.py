@@ -17,6 +17,21 @@ UPLOAD_EXPIRES = 900  # validade máxima do POST pré-assinado (15 minutos)
 CONFIG_VIDEO_ID = "CONFIG"
 
 
+DEFAULT_COLLECTION_ID = "amazon-rekognition-video-faces"
+
+
+def face_search_enabled(env: Optional[Mapping[str, str]] = None) -> bool:
+    """True se `FACE_SEARCH_ENABLED` indica o modo opcional de pesquisa facial."""
+    env = os.environ if env is None else env
+    return str(env.get("FACE_SEARCH_ENABLED", "")).strip().lower() in ("1", "true", "yes", "sim")
+
+
+def collection_id(env: Optional[Mapping[str, str]] = None) -> str:
+    """ID da coleção do Rekognition (`COLLECTION_ID`, com valor padrão)."""
+    env = os.environ if env is None else env
+    return str(env.get("COLLECTION_ID") or "").strip() or DEFAULT_COLLECTION_ID
+
+
 @dataclass(frozen=True)
 class Config:
     bucket_proc: str

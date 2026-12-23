@@ -36,6 +36,10 @@
   <main class="layout">
     <section class="col col-left" aria-label="Player">
       <div class="panel player-panel">
+        <div id="mode-toggle" class="mode-toggle" role="group" aria-label="Modo de reconhecimento" hidden>
+          <button type="button" id="mode-native" class="btn mode-btn active" aria-pressed="true">Nativo</button>
+          <button type="button" id="mode-collection" class="btn mode-btn" aria-pressed="false">Coleção</button>
+        </div>
         <div id="player-wrap" class="player-wrap">
           <video id="video" class="video" controls playsinline preload="metadata" crossorigin="anonymous"></video>
           <canvas id="overlay" class="overlay"></canvas>

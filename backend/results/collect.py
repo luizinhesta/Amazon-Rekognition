@@ -35,6 +35,17 @@ def get_celebrities(client, job_id):
     )
 
 
+def get_face_search(client, job_id):
+    """Retorna todos os registros (`Persons`) de `GetFaceSearch` do job."""
+    return get_all(
+        client.get_face_search,
+        "Persons",
+        JobId=job_id,
+        MaxResults=MAX_RESULTS,
+        SortBy="TIMESTAMP",
+    )
+
+
 def get_faces(client, job_id):
     """Retorna todos os registros de `GetFaceDetection` do job."""
     return get_all(

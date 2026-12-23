@@ -21,7 +21,8 @@
       "Effect": "Allow",
       "Action": [
         "rekognition:GetCelebrityRecognition",
-        "rekognition:GetFaceDetection"
+        "rekognition:GetFaceDetection",
+        "rekognition:GetFaceSearch"
       ],
       "Resource": "*"
     },

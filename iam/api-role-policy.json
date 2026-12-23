@@ -33,12 +33,41 @@
       }
     },
     {
+      "Sid": "RekognitionColecaoPersonalizadaOpcional",
+      "Effect": "Allow",
+      "Action": [
+        "rekognition:CreateCollection",
+        "rekognition:IndexFaces",
+        "rekognition:ListFaces",
+        "rekognition:DescribeCollection",
+        "rekognition:StartFaceSearch"
+      ],
+      "Resource": "arn:aws:rekognition:<REGIAO>:<ACCOUNT_ID>:collection/<ID_COLECAO>"
+    },
+    {
+      "Sid": "PassRoleDoServicoRekognitionParaNotificacaoSns",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": "arn:aws:iam::<ACCOUNT_ID>:role/<NOME_PAPEL_REKOGNITION>",
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "rekognition.amazonaws.com"
+        }
+      }
+    },
+    {
       "Sid": "DynamoDBLeituraTabelaStatus",
       "Effect": "Allow",
       "Action": [
         "dynamodb:GetItem",
         "dynamodb:Scan"
       ],
+      "Resource": "arn:aws:dynamodb:<REGIAO>:<ACCOUNT_ID>:table/<TABELA_STATUS>"
+    },
+    {
+      "Sid": "DynamoDBRegistrarJobDePesquisaFacial",
+      "Effect": "Allow",
+      "Action": "dynamodb:UpdateItem",
       "Resource": "arn:aws:dynamodb:<REGIAO>:<ACCOUNT_ID>:table/<TABELA_STATUS>"
     },
     {

@@ -34,6 +34,7 @@ API_TO_TAG = {
     "StartCelebrityRecognition": "celebrity",
     "StartFaceDetection": "face",
 }
+FACE_SEARCH_TAG = "facesearch"
 JOB_ID_ATTR = {"celebrity": "celebJobId", "face": "faceJobId"}
 
 
@@ -209,8 +210,104 @@ def process_video(table, rekognition, s3, cfg, video_id: str) -> Dict[str, Any]:
     return result
 
 
+def is_face_search(msg: Dict[str, Any]) -> bool:
+    """True se a notificação é do job opcional de pesquisa facial."""
+    head = str(msg.get("JobTag") or "").strip().lower().split(":", 1)[0]
+    return head == FACE_SEARCH_TAG or str(msg.get("API") or "") == "StartFaceSearch"
+
+
+def normalize_face_search(raw_persons: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Converte `Persons` do GetFaceSearch em detecções com os melhores matches da coleção."""
+    out = []
+    for entry in raw_persons:
+        person = entry.get("Person") or {}
+        face = person.get("Face") or {}
+        box = face.get("BoundingBox") or person.get("BoundingBox")
+        if not box:
+            continue
+        matches = []
+        for match in entry.get("FaceMatches") or []:
+            external_id = (match.get("Face") or {}).get("ExternalImageId")
+            if not external_id:
+                continue
+            matches.append({
+                "celebrityId": external_id,
+                "similarity": float(match.get("Similarity", 0.0)),
+            })
+        matches.sort(key=lambda m: m["similarity"], reverse=True)
+        out.append({
+            "t": int(entry.get("Timestamp", 0)),
+            "personIndex": int(person.get("Index", 0)),
+            "box": _box(box),
+            "faceConfidence": float(face.get("Confidence", 0.0)),
+            "matches": matches,
+        })
+    return out
+
+
+def process_face_search(table, rekognition, s3, cfg, video_id: str, msg: Dict[str, Any]) -> str:
+    """Trata o job `facesearch` à parte: não usa o claim nem altera `status`/celebDone/faceDone.
+
+    Grava `results/{videoId}.facesearch.json` e registra `faceSearchStatus`
+    (`COMPLETED` ou `FAILED`). Erros são relançados para o SNS reentregar.
+    """
+    item = ddb.get_item(table, video_id)
+    job_id = msg.get("JobId")
+    if not item or not job_id:
+        return claim.Action.IGNORE.value
+    known = item.get("faceSearchJobId")
+    if known and known != job_id:
+        return claim.Action.IGNORE.value  # notificação de outro job
+
+    status = str(msg.get("Status") or "")
+    if status == "FAILED":
+        new_status, key = "FAILED", None
+    elif status == "SUCCEEDED":
+        persons = normalize_face_search(collect.get_face_search(rekognition, job_id))
+        duration_ms = max([p["t"] for p in persons] + [int(item.get("durationMs") or 0)])
+        key = f"results/{video_id}.facesearch.json"
+        body = {
+            "videoId": video_id,
+            "collectionId": cfg_mod.collection_id(),
+            "durationMs": duration_ms,
+            "detections": persons,
+        }
+        s3.put_object(
+            Bucket=cfg.bucket_proc,
+            Key=key,
+            Body=json.dumps(body, ensure_ascii=False).encode("utf-8"),
+            ContentType="application/json",
+        )
+        new_status = "COMPLETED"
+    else:
+        return claim.Action.IGNORE.value
+
+    expr = "SET faceSearchJobId = :j, faceSearchStatus = :s, updatedAt = :u"
+    values: Dict[str, Any] = {":j": job_id, ":s": new_status, ":u": ddb.now_iso()}
+    if key:
+        expr += ", faceSearchKey = :k"
+        values[":k"] = key
+    ddb.update_conditional(table, video_id, expr, "attribute_exists(videoId)", values=values)
+    log.info("face_search_done", video_id, status=new_status)
+    return "FACESEARCH_" + new_status
+
+
+def handle_face_search_message(table, rekognition, s3, cfg, msg: Dict[str, Any]) -> str:
+    video_id = video_id_from_key((msg.get("Video") or {}).get("S3ObjectName"))
+    if not video_id:
+        log.warning("face_search_unresolved", None, jobId=msg.get("JobId"))
+        return claim.Action.IGNORE.value
+    try:
+        return process_face_search(table, rekognition, s3, cfg, video_id, msg)
+    except Exception as exc:
+        log.error("face_search_failed", video_id, error=type(exc).__name__)
+        raise
+
+
 def handle_message(table, rekognition, s3, cfg, msg: Dict[str, Any]) -> str:
     """Trata uma notificação do Rekognition e retorna a ação aplicada (texto)."""
+    if is_face_search(msg):
+        return handle_face_search_message(table, rekognition, s3, cfg, msg)
     video_id, tag = resolve_video(table, msg)
     if not video_id or not tag:
         log.warning("results_unresolved", None, jobId=msg.get("JobId"), jobTag=msg.get("JobTag"))

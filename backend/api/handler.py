@@ -3,8 +3,11 @@
 Rotas:
   POST /uploads            -> POST pré-assinado para `uploads/{videoId}.mp4`
   GET  /videos             -> lista de vídeos (sem o item CONFIG)
-  GET  /videos/{videoId}   -> status e metadados (URLs só se COMPLETED)
+  GET  /videos/{videoId}   -> status e metadados (URLs só se COMPLETED; faceSearchStatus/faceSearchUrl se houver pesquisa facial)
   GET  /config             -> limites públicos
+  POST /collection         -> CreateCollection (idempotente; requer FACE_SEARCH_ENABLED)
+  POST /collection/index   -> IndexFaces dos retratos `portraits/` (ExternalImageId = celebrityId)
+  POST /videos/{videoId}/facesearch -> StartFaceSearch (requer FACE_SEARCH_ENABLED e vídeo COMPLETED)
 
 A função nunca recebe o conteúdo do vídeo, apenas metadados (Requisito 1.9).
 O boto3 só é importado quando um cliente é criado, para facilitar os testes.
@@ -20,6 +23,7 @@ from urllib.parse import quote
 
 from common import config as cfg_mod
 from common import ddb, log
+from common.tokens import token_for
 
 CONTENT_TYPE_MP4 = "video/mp4"
 COMPLETED = "COMPLETED"
@@ -49,6 +53,15 @@ def get_s3():
             "s3", region_name=region, config=BotoConfig(signature_version="s3v4")
         )
     return _clients["s3"]
+
+
+def get_rekognition():
+    if "rekognition" not in _clients:
+        import boto3
+
+        region = os.environ.get("AWS_REGION") or os.environ.get("AWS_DEFAULT_REGION") or "us-east-1"
+        _clients["rekognition"] = boto3.client("rekognition", region_name=region)
+    return _clients["rekognition"]
 
 
 def get_table(cfg):
@@ -128,6 +141,21 @@ def build_urls(item: Dict[str, Any], presigner: Callable[[str, int], str], expir
         "videoUrl": presigner(f"uploads/{video_id}.mp4", ttl),
         "resultsUrl": presigner(f"results/{video_id}.json", ttl),
     }
+
+
+def build_face_search_info(item: Dict[str, Any], presigner: Callable[[str, int], str], expires: int = 3600) -> Dict[str, str]:
+    """`faceSearchStatus` (se existir) e, com vídeo e pesquisa COMPLETED, `faceSearchUrl`.
+
+    Função separada de `build_urls` para não alterar o contrato do fluxo principal.
+    A validade nunca passa de 3600 s.
+    """
+    if not item or not item.get("faceSearchStatus"):
+        return {}
+    info = {"faceSearchStatus": item["faceSearchStatus"]}
+    if item.get("status") == COMPLETED and item["faceSearchStatus"] == COMPLETED:
+        ttl = max(1, min(int(expires), 3600))
+        info["faceSearchUrl"] = presigner(f"results/{item['videoId']}.facesearch.json", ttl)
+    return info
 
 
 def new_video_id() -> str:
@@ -286,6 +314,7 @@ def route_get_video(event, cfg, video_id: str) -> Dict[str, Any]:
             log.error("results_missing", video_id, status=COMPLETED)
             return error_response(cfg, 500, MSG_RESULTS_MISSING)
         body.update(build_urls(item, presigner, cfg.url_expires))
+        body.update(build_face_search_info(item, presigner, cfg.url_expires))
         body["portraitUrls"] = portrait_urls(s3, cfg.bucket_proc, results, presigner, cfg.url_expires)
     return response(cfg, 200, body)
 
@@ -298,8 +327,198 @@ def route_get_config(event, cfg) -> Dict[str, Any]:
             "maxBytes": cfg.max_file_bytes,
             "maxDurationSeconds": cfg.max_duration_seconds,
             "uploadsEnabled": ddb.uploads_enabled(get_table(cfg)),
+            "faceSearchEnabled": face_search_enabled(),
         },
     )
+
+
+# ------------------------------------------- coleção personalizada (opcional)
+DEFAULT_COLLECTION_ID = "amazon-rekognition-video-faces"
+MSG_FACE_SEARCH_DISABLED = "O modo de pesquisa facial está desabilitado."
+PORTRAIT_KEY_RE = re.compile(r"^portraits/([A-Za-z0-9_-]{1,64})\.(?:jpe?g|png)$", re.IGNORECASE)
+
+
+def face_search_enabled() -> bool:
+    return cfg_mod.face_search_enabled()
+
+
+def collection_id() -> str:
+    return cfg_mod.collection_id()
+
+
+def _error_code(exc: Exception) -> str:
+    return str(getattr(exc, "response", {}).get("Error", {}).get("Code", ""))
+
+
+def create_collection(rek, coll_id: str) -> bool:
+    """Cria a coleção. Idempotente: devolve False se ela já existia."""
+    try:
+        rek.create_collection(CollectionId=coll_id)
+        return True
+    except Exception as exc:  # noqa: BLE001
+        if _error_code(exc) == "ResourceAlreadyExistsException":
+            return False
+        raise
+
+
+def list_portrait_ids(s3, bucket: str) -> List[str]:
+    """`celebrityId` de cada imagem em `portraits/` (jpg, jpeg ou png), sem repetição."""
+    ids: List[str] = []
+    seen = set()
+    kwargs: Dict[str, Any] = {"Bucket": bucket, "Prefix": "portraits/"}
+    while True:
+        page = s3.list_objects_v2(**kwargs)
+        for obj in page.get("Contents", []) or []:
+            match = PORTRAIT_KEY_RE.match(obj.get("Key", ""))
+            if match and match.group(1) not in seen:
+                seen.add(match.group(1))
+                ids.append(match.group(1))
+        token = page.get("NextContinuationToken")
+        if not page.get("IsTruncated") or not token:
+            return ids[:MAX_PORTRAITS]
+        kwargs["ContinuationToken"] = token
+
+
+def indexed_external_ids(rek, coll_id: str) -> set:
+    """`ExternalImageId` já indexados (ListFaces paginado)."""
+    found = set()
+    kwargs: Dict[str, Any] = {"CollectionId": coll_id}
+    while True:
+        page = rek.list_faces(**kwargs)
+        for face in page.get("Faces", []) or []:
+            if face.get("ExternalImageId"):
+                found.add(face["ExternalImageId"])
+        token = page.get("NextToken")
+        if not token:
+            return found
+        kwargs["NextToken"] = token
+
+
+def _portrait_key(s3, bucket: str, cid: str) -> Optional[str]:
+    for ext in ("jpg", "jpeg", "png"):
+        key = f"portraits/{cid}.{ext}"
+        if _object_exists(s3, bucket, key):
+            return key
+    return None
+
+
+def index_portraits(s3, rek, bucket: str, coll_id: str, celebrity_ids: Optional[List[str]] = None) -> Dict[str, Any]:
+    """Indexa os retratos com `ExternalImageId = celebrityId`. Pula os já indexados."""
+    if celebrity_ids is None:
+        targets = [(cid, None) for cid in list_portrait_ids(s3, bucket)]
+    else:
+        targets = [(cid, _portrait_key(s3, bucket, cid)) for cid in dict.fromkeys(celebrity_ids)][:MAX_PORTRAITS]
+    existing = indexed_external_ids(rek, coll_id)
+    result: Dict[str, Any] = {"indexed": [], "skipped": [], "failed": []}
+    for cid, key in targets:
+        if cid in existing:
+            result["skipped"].append(cid)
+            continue
+        if key is None and celebrity_ids is None:
+            key = _portrait_key(s3, bucket, cid)
+        if key is None:
+            result["failed"].append({"celebrityId": cid, "reason": "PORTRAIT_NOT_FOUND"})
+            continue
+        try:
+            out = rek.index_faces(
+                CollectionId=coll_id,
+                Image={"S3Object": {"Bucket": bucket, "Name": key}},
+                ExternalImageId=cid,
+                MaxFaces=1,
+                QualityFilter="AUTO",
+                DetectionAttributes=[],
+            )
+        except Exception as exc:  # noqa: BLE001
+            result["failed"].append({"celebrityId": cid, "reason": _error_code(exc) or type(exc).__name__})
+            continue
+        if out.get("FaceRecords"):
+            result["indexed"].append(cid)
+        else:
+            result["failed"].append({"celebrityId": cid, "reason": "NO_FACE_INDEXED"})
+    return result
+
+
+MSG_VIDEO_NOT_COMPLETED = "A pesquisa facial só pode ser iniciada em vídeos concluídos."
+FACE_SEARCH_MIN_SIMILARITY = 80  # FaceMatchThreshold usado na pesquisa (padrão do Rekognition)
+
+
+def start_face_search(rek, cfg, video_id: str, coll_id: str) -> str:
+    """Inicia `StartFaceSearch` (idempotente via ClientRequestToken) e devolve o JobId."""
+    out = rek.start_face_search(
+        Video={"S3Object": {"Bucket": cfg.bucket_proc, "Name": f"uploads/{video_id}.mp4"}},
+        ClientRequestToken=token_for(video_id, "facesearch"),
+        FaceMatchThreshold=FACE_SEARCH_MIN_SIMILARITY,
+        CollectionId=coll_id,
+        NotificationChannel={"SNSTopicArn": cfg.sns_topic_arn, "RoleArn": cfg.rekognition_role_arn},
+        JobTag="facesearch",
+    )
+    return out["JobId"]
+
+
+def route_post_face_search(event, cfg, video_id: str) -> Dict[str, Any]:
+    if not face_search_enabled():
+        return error_response(cfg, 403, MSG_FACE_SEARCH_DISABLED)
+    if not VIDEO_ID_RE.match(video_id or ""):
+        return error_response(cfg, 404, MSG_NOT_FOUND)
+    table = get_table(cfg)
+    item = ddb.get_item(table, video_id)
+    if not item:
+        return error_response(cfg, 404, MSG_NOT_FOUND)
+    if item.get("status") != COMPLETED:
+        return error_response(cfg, 409, MSG_VIDEO_NOT_COMPLETED)
+
+    # Já iniciada: não chama o Rekognition de novo (o token garantiria o mesmo JobId).
+    if item.get("faceSearchJobId"):
+        return response(cfg, 200, {
+            "videoId": video_id,
+            "jobId": item["faceSearchJobId"],
+            "faceSearchStatus": item.get("faceSearchStatus", "IN_PROGRESS"),
+        })
+
+    job_id = start_face_search(get_rekognition(), cfg, video_id, collection_id())
+    # if_not_exists evita sobrescrever um COMPLETED gravado antes por notificação rápida.
+    ddb.update_conditional(
+        table,
+        video_id,
+        "SET faceSearchJobId = :j, faceSearchStatus = if_not_exists(faceSearchStatus, :i), "
+        "updatedAt = :u",
+        "attribute_exists(videoId)",
+        values={":j": job_id, ":i": "IN_PROGRESS", ":u": ddb.now_iso()},
+    )
+    log.info("face_search_started", video_id, status="IN_PROGRESS", jobId=job_id)
+    return response(cfg, 202, {"videoId": video_id, "jobId": job_id, "faceSearchStatus": "IN_PROGRESS"})
+
+
+def route_post_collection(event, cfg) -> Dict[str, Any]:
+    if not face_search_enabled():
+        return error_response(cfg, 403, MSG_FACE_SEARCH_DISABLED)
+    coll_id = collection_id()
+    created = create_collection(get_rekognition(), coll_id)
+    log.info("collection_ready", None, status="CREATED" if created else "EXISTS", collectionId=coll_id)
+    return response(cfg, 200, {"collectionId": coll_id, "created": created})
+
+
+def route_post_collection_index(event, cfg) -> Dict[str, Any]:
+    if not face_search_enabled():
+        return error_response(cfg, 403, MSG_FACE_SEARCH_DISABLED)
+    try:
+        body = _parse_body(event)
+    except (ValueError, UnicodeDecodeError):
+        return error_response(cfg, 400, "Corpo da solicitação inválido.")
+    ids: Optional[List[str]] = None
+    if body is not None:
+        raw = body.get("celebrityIds") if isinstance(body, dict) else None
+        if raw is not None:
+            if not isinstance(raw, list) or not all(isinstance(i, str) and CELEB_ID_RE.match(i) for i in raw):
+                return error_response(cfg, 400, "Lista de celebrityIds inválida.")
+            ids = raw
+    coll_id = collection_id()
+    result = index_portraits(get_s3(), get_rekognition(), cfg.bucket_proc, coll_id, ids)
+    log.info(
+        "collection_indexed", None, status="OK", collectionId=coll_id,
+        indexed=len(result["indexed"]), skipped=len(result["skipped"]), failed=len(result["failed"]),
+    )
+    return response(cfg, 200, {"collectionId": coll_id, **result})
 
 
 # ------------------------------------------------------------------ entrada
@@ -324,6 +543,18 @@ def lambda_handler(event, context=None):
             return response(cfg, 204)
         if path == "/uploads":
             return route_post_uploads(event, cfg) if method == "POST" else error_response(cfg, 405, "Método não permitido.")
+        if path in ("/collection", "/collection/index"):
+            if method != "POST":
+                return error_response(cfg, 405, "Método não permitido.")
+            if path == "/collection":
+                return route_post_collection(event, cfg)
+            return route_post_collection_index(event, cfg)
+        fs_match = re.fullmatch(r"/videos/([^/]+)/facesearch", path)
+        if fs_match:
+            if method != "POST":
+                return error_response(cfg, 405, "Método não permitido.")
+            video_id = (event.get("pathParameters") or {}).get("videoId") or fs_match.group(1)
+            return route_post_face_search(event, cfg, video_id)
         if method == "GET":
             if path == "/config":
                 return route_get_config(event, cfg)
