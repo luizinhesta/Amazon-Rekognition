@@ -5,7 +5,7 @@
       "Sid": "S3GravarResultados",
       "Effect": "Allow",
       "Action": "s3:PutObject",
-      "Resource": "arn:aws:s3:::<BUCKET_PROCESSAMENTO>/results/*"
+      "Resource": "arn:aws:s3:::arv-processamento-<ACCOUNT_ID>/results/*"
     },
     {
       "Sid": "DynamoDBClaimEStatus",
@@ -14,7 +14,7 @@
         "dynamodb:GetItem",
         "dynamodb:UpdateItem"
       ],
-      "Resource": "arn:aws:dynamodb:<REGIAO>:<ACCOUNT_ID>:table/<TABELA_STATUS>"
+      "Resource": "arn:aws:dynamodb:us-east-1:<ACCOUNT_ID>:table/arv-status"
     },
     {
       "Sid": "RekognitionColetarResultados",
@@ -34,7 +34,7 @@
         "logs:CreateLogStream",
         "logs:PutLogEvents"
       ],
-      "Resource": "arn:aws:logs:<REGIAO>:<ACCOUNT_ID>:log-group:/aws/lambda/<NOME_FUNCAO_RESULTADOS>:*"
+      "Resource": "arn:aws:logs:us-east-1:<ACCOUNT_ID>:log-group:/aws/lambda/arv-resultados:*"
     }
   ]
 }

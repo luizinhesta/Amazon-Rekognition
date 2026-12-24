@@ -5,7 +5,7 @@
       "Sid": "PublicarConclusaoNoTopicoSns",
       "Effect": "Allow",
       "Action": "sns:Publish",
-      "Resource": "arn:aws:sns:<REGIAO>:<ACCOUNT_ID>:AmazonRekognition-<NOME_TOPICO>"
+      "Resource": "arn:aws:sns:us-east-1:<ACCOUNT_ID>:AmazonRekognition-arv-conclusao"
     }
   ]
 }

@@ -6,17 +6,17 @@
       "Sid": "PermitirPublicacaoSomentePeloPapelDoRekognition",
       "Effect": "Allow",
       "Principal": {
-        "AWS": "arn:aws:iam::<ACCOUNT_ID>:role/<NOME_PAPEL_REKOGNITION>"
+        "AWS": "arn:aws:iam::<ACCOUNT_ID>:role/arv-rekognition-sns-role"
       },
       "Action": "sns:Publish",
-      "Resource": "arn:aws:sns:<REGIAO>:<ACCOUNT_ID>:AmazonRekognition-<NOME_TOPICO>"
+      "Resource": "arn:aws:sns:us-east-1:<ACCOUNT_ID>:AmazonRekognition-arv-conclusao"
     },
     {
       "Sid": "NegarAcessoSemTls",
       "Effect": "Deny",
       "Principal": "*",
       "Action": "sns:Publish",
-      "Resource": "arn:aws:sns:<REGIAO>:<ACCOUNT_ID>:AmazonRekognition-<NOME_TOPICO>",
+      "Resource": "arn:aws:sns:us-east-1:<ACCOUNT_ID>:AmazonRekognition-arv-conclusao",
       "Condition": {
         "Bool": {
           "aws:SecureTransport": "false"

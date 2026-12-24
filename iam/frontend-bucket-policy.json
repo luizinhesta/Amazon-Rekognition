@@ -8,7 +8,7 @@
         "Service": "cloudfront.amazonaws.com"
       },
       "Action": "s3:GetObject",
-      "Resource": "arn:aws:s3:::<BUCKET_FRONTEND>/*",
+      "Resource": "arn:aws:s3:::arv-frontend-<ACCOUNT_ID>/*",
       "Condition": {
         "StringEquals": {
           "AWS:SourceArn": "arn:aws:cloudfront::<ACCOUNT_ID>:distribution/<ID_DISTRIBUICAO_CLOUDFRONT>"

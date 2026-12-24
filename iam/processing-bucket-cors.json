@@ -2,7 +2,7 @@
   "CORSRules": [
     {
       "AllowedOrigins": [
-        "https://<DOMINIO_CLOUDFRONT>"
+        "https://<DOMINIO_SITE>"
       ],
       "AllowedMethods": [
         "GET",
