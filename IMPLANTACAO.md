@@ -7,7 +7,7 @@ Este guia descreve, passo a passo, como implantar a aplicação **AI Movie Recog
 - **Sem dependências de terceiros:** as Lambdas usam apenas o `boto3` que já vem no runtime. Não há layers.
 - **Operações do Rekognition Video usadas:** `StartCelebrityRecognition`, `GetCelebrityRecognition`, `StartFaceDetection` e `GetFaceDetection`.
 
-> Os custos do Rekognition Video são cobrados por minuto de vídeo analisado, e cada vídeo gera duas análises (celebridades e rostos). Mantenha o limite de duração baixo e use o interruptor de uploads (seção 12) para bloquear novos envios quando não estiver testando.
+> Os custos do Rekognition Video são cobrados por minuto de vídeo analisado, e cada vídeo gera duas análises (celebridades e rostos). Mantenha o limite de duração baixo e use o interruptor de uploads (seção 15) para bloquear novos envios quando não estiver testando.
 
 ---
 
@@ -80,6 +80,15 @@ Defina os nomes antes de começar e anote os valores gerados. Os nomes de bucket
    - **Efeito:** o S3 apaga o MP4 original de `uploads/` depois do prazo (em geral até cerca de 24 horas depois), sem possibilidade de recuperação. O player usa esse MP4, então o vídeo deixa de tocar. O JSON em `results/` e o registro no DynamoDB permanecem. Para guardar os vídeos por mais tempo, aumente os dias ou não crie a regra.
 5. **Não** configure CORS nem notificações agora. Isso é feito nas etapas 6 e 12.
 
+
+![Buckets arv-frontend e arv-processamento criados em us-east-1](<imagens/imagem (6).png>)
+
+*Figura: Buckets arv-frontend e arv-processamento criados em us-east-1*
+
+![Bucket de processamento com as pastas portraits/, results/ e uploads/](<imagens/imagem (15).png>)
+
+*Figura: Bucket de processamento com as pastas portraits/, results/ e uploads/*
+
 ## 5. CloudFront com Origin Access Control (OAC) e domínio próprio
 
 O site é publicado em `https://<DOMINIO_SITE>`, usando uma zona hospedada do Route 53 do seu domínio (`<DOMINIO_SITE>`). O console do CloudFront usa um assistente em etapas. Os campos abaixo seguem esse assistente.
@@ -125,6 +134,14 @@ Em **Route 53** → **Zonas hospedadas** → `<DOMINIO_SITE>` → **Criar regist
 | Política de roteamento | Simples |
 
 A distribuição só aparece na lista depois que `<DOMINIO_SITE>` estiver cadastrado nela como nome alternativo. Se o assistente já criar esse registro, não crie outro. Para acesso por IPv6, crie também um registro `AAAA` igual. Se a zona for apenas do subdomínio, o DNS do domínio pai precisa ter um registro NS `dev` apontando para os quatro servidores `ns-...awsdns...` da zona.
+![Zona hospedada no Route 53 com o registro do site](<imagens/imagem (4).png>)
+
+*Figura: Zona hospedada no Route 53 com o registro do site*
+
+![Registro do tipo A com alias apontando para a distribuição do CloudFront](<imagens/imagem (13).png>)
+
+*Figura: Registro do tipo A com alias apontando para a distribuição do CloudFront*
+
 ### Política do bucket do frontend
 
 1. Vá em **S3** → bucket `arv-frontend-<ACCOUNT_ID>` → **Permissões** → **Política do bucket** → **Editar**.
@@ -132,6 +149,15 @@ A distribuição só aparece na lista depois que `<DOMINIO_SITE>` estiver cadast
 3. Salve. Confirme que o Block Public Access continua habilitado.
 
 > O acesso aos vídeos e resultados **não** passa pelo CloudFront. O navegador usa URLs pré-assinadas do bucket de processamento, geradas pela API.
+
+
+![Distribuição do CloudFront habilitada, com o domínio alternativo e a origem no bucket do frontend](<imagens/imagem (17).png>)
+
+*Figura: Distribuição do CloudFront habilitada, com o domínio alternativo e a origem no bucket do frontend*
+
+![Detalhes da distribuição: domínio cloudfront.net, domínio próprio ativo e página inicial index.html](<imagens/imagem (7).png>)
+
+*Figura: Detalhes da distribuição: domínio cloudfront.net, domínio próprio ativo e página inicial index.html*
 
 ## 6. CORS do bucket de processamento
 
@@ -162,7 +188,24 @@ O CORS permite que o navegador, a partir de `https://<DOMINIO_SITE>`, envie (`PO
 ]
 ```
 
-4. Salve.
+4. Se o console recusar esse formato com o erro `Policies must be valid JSON and the first byte must be '{'`, use o formato com a chave externa `CORSRules`, que começa em `{`:
+
+```json
+{
+  "CORSRules": [
+    {
+      "AllowedOrigins": ["https://<DOMINIO_SITE>"],
+      "AllowedMethods": ["GET", "POST"],
+      "AllowedHeaders": ["*"],
+      "ExposeHeaders": ["ETag"],
+      "MaxAgeSeconds": 3000
+    }
+  ]
+}
+```
+
+   Este é o formato exigido pelo console usado neste ambiente. Ele é o mesmo conteúdo de `iam/processing-bucket-cors.json`.
+5. Salve.
 ## 7. Tabela DynamoDB e item `CONFIG`
 
 1. Console → **DynamoDB** → **Tabelas** → **Criar tabela**.
@@ -173,6 +216,11 @@ O CORS permite que o navegador, a partir de `https://<DOMINIO_SITE>`, envie (`PO
 6. Crie o item de configuração (veja a seção 15 para detalhes): **Explorar itens da tabela** → **Criar item** → `videoId` = `CONFIG` e `uploadsEnabled` (Booleano) = `true`.
 
 Anote o ARN da tabela, se quiser conferir as políticas depois.
+
+
+![Tabela arv-status ativa, com chave de partição videoId e capacidade sob demanda](<imagens/imagem (12).png>)
+
+*Figura: Tabela arv-status ativa, com chave de partição videoId e capacidade sob demanda*
 
 ## 8. Tópico SNS
 
@@ -282,6 +330,15 @@ Ao final, a lista de funções do IAM deve mostrar os três papéis, cada um com
 - **Resultados:** `s3:PutObject` em `results/*`, `dynamodb:GetItem/UpdateItem`, `rekognition:GetCelebrityRecognition` e `rekognition:GetFaceDetection` e logs da própria função.
 
 > Os grupos de logs `/aws/lambda/<nome-da-função>` são criados automaticamente na primeira execução (as políticas incluem `logs:CreateLogGroup`).
+
+
+![Os quatro papéis IAM do projeto: três das Lambdas e um do Rekognition](<imagens/imagem (5).png>)
+
+*Figura: Os quatro papéis IAM do projeto: três das Lambdas e um do Rekognition*
+
+![Papel arv-api-role com a política permissoes-arv-api](<imagens/imagem (14).png>)
+
+*Figura: Papel arv-api-role com a política permissoes-arv-api*
 
 ---
 ## 11. Empacotamento e criação das Lambdas
@@ -404,6 +461,15 @@ O papel que você escolhe no passo 3 dá permissões **à função** (o que ela 
 #### 11.3.4 Conferência final
 
 Em **Lambda → Funções**, devem aparecer `arv-api`, `arv-validadora` e `arv-resultados`, todas com Python 3.12. Compare o papel, o handler, a memória e o tempo limite de cada uma com a tabela do 11.3.2.
+
+![As três funções Lambda em Python 3.12](<imagens/imagem (8).png>)
+
+*Figura: As três funções Lambda em Python 3.12*
+
+![Código da função arv-api no editor do console](<imagens/imagem (9).png>)
+
+*Figura: Código da função arv-api no editor do console*
+
 ### 11.4 Variáveis de ambiente por função
 
 Os nomes e valores padrão vêm de `backend/common/config.py`. Variáveis ausentes ou inválidas usam o padrão da coluna "Padrão". Os nomes de variável são sensíveis a maiúsculas.
@@ -447,6 +513,11 @@ Os nomes e valores padrão vêm de `backend/common/config.py`. Variáveis ausent
 > Mantenha `MAX_FILE_BYTES` igual na API e na Validadora. A API recusa o upload no limite que ela conhece e inclui esse limite no POST pré-assinado (`content-length-range`). A Validadora confere o tamanho real do objeto. O `config.js` do frontend traz limites iniciais diferentes, mas o `app.js` os substitui pelos valores de `GET /config`.
 
 ---
+
+
+![Variáveis de ambiente da função arv-api](<imagens/imagem (19).png>)
+
+*Figura: Variáveis de ambiente da função arv-api*
 
 ## 12. Permissões baseadas em recurso e gatilhos
 
@@ -524,6 +595,11 @@ Quando um vídeo chega em `uploads/`, o S3 chama a função `arv-validadora`. Pa
 
 **Conferência:** a instrução com principal `s3.amazonaws.com` aparece na lista de **Instruções de política baseada em recursos** da `arv-validadora`.
 
+
+![Política baseada em recurso da arv-validadora, que permite ao S3 invocar a função](<imagens/imagem (20).png>)
+
+*Figura: Política baseada em recurso da arv-validadora, que permite ao S3 invocar a função*
+
 ### 12.3 Notificação de eventos do bucket de processamento
 
 A notificação vale **somente** para o prefixo `uploads/` e o sufixo `.mp4` (Requisito 6.7). Isso evita que gravações em `results/` e `portraits/` disparem a validadora.
@@ -542,6 +618,11 @@ A notificação vale **somente** para o prefixo `uploads/` e o sufixo `.mp4` (Re
 `iam/processing-bucket-notification.json` mostra a configuração equivalente (referência). O console cria o mesmo resultado pelos campos acima.
 
 > Atenção: a `arv-validadora` apaga os objetos rejeitados do prefixo `uploads/`. Esse evento é de remoção e não de criação, portanto não gera nova invocação. Nunca configure a notificação para o prefixo `results/`.
+
+
+![Gatilho do S3 conectado à função arv-validadora](<imagens/imagem (10).png>)
+
+*Figura: Gatilho do S3 conectado à função arv-validadora*
 
 ---
 ## 13. API Gateway (HTTP API)
@@ -593,6 +674,14 @@ O assistente de criação do API Gateway tem quatro etapas: **Configurar API**, 
 3. **URL de invocação:** anote a URL, no formato `https://<api-id>.execute-api.us-east-1.amazonaws.com`. Ela aparece em **Detalhes** da API, ou em **Estágios** → `$default`. Você vai usá-la no `config.js` (seção 14).
 4. **Permissão da função:** o console adiciona automaticamente à `arv-api` a permissão baseada em recurso para o API Gateway chamá-la. Confira em **Lambda** → `arv-api` → **Configuração** → **Permissões** que existe uma instrução com principal `apigateway.amazonaws.com`.
 
+![Rotas da HTTP API integradas à função arv-api](<imagens/imagem (11).png>)
+
+*Figura: Rotas da HTTP API integradas à função arv-api*
+
+![Detalhes da API arv-api e do estágio $default](<imagens/imagem (21).png>)
+
+*Figura: Detalhes da API arv-api e do estágio $default*
+
 ### Testar
 
 Abra no navegador `https://<api-id>.execute-api.us-east-1.amazonaws.com/config`. A resposta esperada é um JSON como:
@@ -639,6 +728,11 @@ js/api.js, app.js, facesearch.js, gallery.js, geometry.js, library.js,
 img/...
 ```
 
+
+![Arquivos do frontend publicados no bucket arv-frontend](<imagens/imagem (16).png>)
+
+*Figura: Arquivos do frontend publicados no bucket arv-frontend*
+
 ### 14.3 Atualizar o CloudFront
 
 O CloudFront guarda arquivos em cache. Após qualquer reenvio (por exemplo, nova `apiBaseUrl`):
@@ -651,6 +745,11 @@ O CloudFront guarda arquivos em cache. Após qualquer reenvio (por exemplo, nova
 Abra `https://<DOMINIO_SITE>`. A página deve exibir o título "AI Movie Recognition", o subtítulo "Amazon Rekognition" e o botão "Enviar vídeo". Se o CloudFront retornar `AccessDenied`, revise a política do bucket (seção 5) e o ID da distribuição. Se o navegador mostrar erro de CORS no console, revise `CORS_ORIGIN` (seção 11.4) e o CORS do bucket de processamento (seção 6).
 
 ---
+
+
+![Tela inicial do site publicado, antes de enviar ou abrir um vídeo](<imagens/imagem (22).png>)
+
+*Figura: Tela inicial do site publicado, antes de enviar ou abrir um vídeo*
 
 ## 15. Interruptor de uploads (`uploadsEnabled`)
 
@@ -698,6 +797,13 @@ Execute uma verificação rápida de ponta a ponta com um MP4 H.264 curto (por e
 4. No S3, aparece `results/{videoId}.json`.
 5. Na Biblioteca, o vídeo fica `COMPLETED`. Ao selecioná-lo, o Player exibe as marcações verdes e vermelhas.
 
+> **Prepare um vídeo de teste que passe na validação:** MP4 com codec H.264, até 120 s e até 100 MiB. Vídeos baixados da internet costumam usar VP9 ou AV1 e são rejeitados com `CODEC_NOT_H264`. Para gerar um vídeo de teste de 20 s com o `ffmpeg`:
+>
+> ```powershell
+> ffmpeg -i entrada.mp4 -t 20 -c:v libx264 -pix_fmt yuv420p -c:a aac -movflags +faststart teste-h264.mp4
+> ```
+>
+> Envie o arquivo **uma única vez**. Cada vídeo aprovado gera uma análise paga no Rekognition. Envios que falham antes de chegar ao S3 não geram análise.
 Os testes completos, com resultados esperados, estão no `TESTES.md`.
 
 ## 17. Solução de problemas
@@ -712,6 +818,10 @@ Os testes completos, com resultados esperados, estão no `TESTES.md`.
 | `FAILED` com `AccessDeniedException` ou `InvalidParameterException` ao iniciar | `REKOGNITION_ROLE_ARN` ou `SNS_TOPIC_ARN` incorretos, `iam:PassRole` ausente, ou nome do tópico sem prefixo `AmazonRekognition` | Revise as seções 8, 9 e 10. |
 | `FAILED` com `InvalidS3ObjectException` | O Rekognition não consegue ler o vídeo | O papel da Validadora precisa de `s3:GetObject` em `uploads/*` e o bucket deve estar em `us-east-1`. |
 | `REJECTED` com `UPLOADS_DISABLED` | Interruptor desligado | Ajuste `uploadsEnabled` (seção 15). |
+| "Não foi possível enviar o vídeo", e na aba Network o preflight para o bucket `arv-processamento-...` retorna 403 com "CORS error" | O CORS do bucket de processamento (aplicado automaticamente pelo console) não inclui o endereço do site, ou não permite `POST` | Edite **S3** → bucket de processamento → **Permissões** → **CORS** e use a regra da seção 6, com a origem exatamente igual ao endereço do site. Recarregue com Ctrl+F5. |
+| "O envio foi recusado pelo armazenamento", e na aba Network o `POST` ao bucket `arv-processamento-...` retorna 403 | O S3 recusou o POST pré-assinado. A causa mais comum é a `arv-api-role` sem `s3:PutObject` no recurso `arn:aws:s3:::arv-processamento-<ACCOUNT_ID>/uploads/*`, porque o POST é assinado com as credenciais do papel | Clique no `POST` com 403 → aba **Response** e leia `<Code>` e `<Message>` do XML. Corrija o `Resource` da declaração `S3GravarUploadsPorPostPreAssinado` no IAM. Valide no simulador de políticas do IAM (`s3:PutObject` em `uploads/teste.mp4`) antes de reenviar. |
+| Vídeo aparece como **Rejeitado** na Biblioteca | A `arv-validadora` rejeitou o arquivo. Motivos: `FILE_TOO_LARGE` (acima de 100 MiB), `NOT_MP4` (formato inválido ou MP4 fragmentado), `CODEC_NOT_H264` (codec diferente de H.264, comum em vídeos baixados da internet) e `DURATION_EXCEEDED` (acima de 120 s) | Leia o atributo `reason` do item no DynamoDB, ou a linha `rejected` no log de `/aws/lambda/arv-validadora`. Converta o vídeo (veja a seção 16) e envie de novo. O Rekognition não é chamado em vídeos rejeitados. |
+| Mensagem "Recurso não encontrado." logo após o envio | A tela consultou `GET /videos/{id}` antes de a validadora gravar o item no DynamoDB | Inofensivo. Aguarde alguns segundos e recarregue a Biblioteca. |
 | Erro de CORS no navegador | `CORS_ORIGIN` ou CORS do bucket divergentes do domínio do CloudFront | Use exatamente `https://<DOMINIO_SITE>`, sem barra final, e confirme que o API Gateway não tem CORS próprio. |
 | `/videos/{id}` retorna 500 com status `COMPLETED` | `results/{videoId}.json` ausente | Verifique o objeto no S3 e os logs da Lambda_Resultados. |
 

@@ -45,6 +45,15 @@ stateDiagram-v2
 
 Vídeos rejeitados por tamanho, formato, codec, duração ou pelo interruptor de uploads entram direto como `REJECTED` (o registro é criado já com esse status, sem passar por `VALIDATING`).
 
+
+![Diagrama da arquitetura AWS do AI Movie Recognition na região us-east-1](<imagens/imagem (2).png>)
+
+*Figura: Diagrama da arquitetura AWS do AI Movie Recognition na região us-east-1*
+
+![Visão didática do fluxo completo, do envio do vídeo à galeria de atores](<imagens/imagem (1).png>)
+
+*Figura: Visão didática do fluxo completo, do envio do vídeo à galeria de atores*
+
 ## 2. Componentes e responsabilidades
 
 | Componente | Responsabilidade |

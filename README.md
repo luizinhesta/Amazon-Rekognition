@@ -1,169 +1,155 @@
-# Amazon-Rekognition-Video
+# AI Movie Recognition: reconhecendo atores em vídeos com Amazon Rekognition
 
-**AI Movie Recognition – Amazon Rekognition**
+![Capa do projeto: Amazon Rekognition, reconhecimento facial em vídeos](imagens/capa-amazon-rekognition-v4.png)
 
-Aplicação web serverless que demonstra o Amazon Rekognition Video. O usuário envia um vídeo MP4 (H.264). O backend analisa o vídeo de forma assíncrona, correlaciona rostos e celebridades e grava um JSON completo no S3. A interface reproduz o vídeo com retângulos sobre os rostos, mostra a ficha do ator em cena e mantém uma galeria dos atores já identificados.
+Você envia um trailer de filme, espera alguns instantes e o site mostra, em cima do vídeo, quem aparece em cada cena. Rostos reconhecidos ganham um retângulo verde com o nome do ator. Rostos que a IA não consegue identificar ganham um retângulo vermelho. Ao lado, uma galeria vai juntando todos os atores encontrados.
 
-- Região: `us-east-1`.
-- Sem login, sem Cognito e sem credenciais AWS no navegador.
-- Sem CloudFormation, Terraform ou CDK. A implantação é manual pelo console da AWS.
+![Demonstração do site em funcionamento: envio do vídeo, atores reconhecidos e galeria](imagens/amazon-rekognition-explicacao.gif)
 
-## Documentação
+Este projeto nasceu como um estudo prático de AWS. Aqui eu explico o que foi construído, por que cada serviço está ali e o que aprendi, em linguagem para quem está começando na nuvem.
 
-O repositório tem exatamente quatro documentos:
+![Visão geral da arquitetura didática do projeto](<imagens/imagem (1).png>)
 
-| Documento | Conteúdo |
+## O que o sistema faz
+
+1. Você escolhe um vídeo MP4 no navegador e clica em **Enviar vídeo**.
+2. O sistema confere se o arquivo é válido: formato MP4, codec H.264, até 120 segundos e até 100 MiB.
+3. O vídeo é analisado pelo **Amazon Rekognition Video**, um serviço de IA da AWS que enxerga rostos e reconhece celebridades.
+4. O resultado é guardado em um arquivo JSON.
+5. Você assiste ao vídeo com as marcações, vê a ficha do ator em cena e consulta a galeria.
+
+A análise é feita **uma única vez**. Depois disso, abrir o vídeo de novo só lê o JSON salvo, sem pagar outra análise.
+
+![Samuel L. Jackson reconhecido com 98,6% de confiança, e um rosto sem identificação marcado em vermelho](<imagens/imagem (26).png>)
+
+## Dois conceitos de IA que você precisa conhecer
+
+O Rekognition faz duas análises diferentes no mesmo vídeo, e o projeto combina as duas.
+
+- **Detecção de rostos** (*Face Detection*): encontra todos os rostos, sem dizer de quem são. Para cada um, devolve a posição (uma caixa com valores de 0 a 1, relativos ao tamanho do quadro) e quão certo ele está de que aquilo é um rosto.
+- **Reconhecimento de celebridades** (*Celebrity Recognition*): diz o nome de quem é famoso e o quanto tem certeza disso. Quem não é celebridade simplesmente não aparece nesta lista.
+
+Para saber quem é quem em cada rosto, o código cruza as duas listas. Se a caixa de uma celebridade se sobrepõe o suficiente à caixa de um rosto (métrica chamada **IoU**, com mínimo de 0,3) e a confiança do nome é de pelo menos 90, o rosto vira "reconhecido". Todo o resto fica como "Não identificado".
+
+Um detalhe importante: o serviço reconhece **a pessoa, não o personagem**. Em um trailer de Game of Thrones, ele diz "Peter Dinklage", não "Tyrion".
+
+## Como as peças se encaixam
+
+O projeto é **serverless**: não existe servidor para ligar, atualizar ou manter. Você sobe código e configurações, e a AWS executa só quando alguém usa. Você paga pelo uso, não pelo tempo ligado.
+
+![Diagrama da arquitetura AWS](<imagens/imagem (2).png>)
+
+Cada serviço tem uma função simples:
+
+| Serviço | Para que serve aqui |
 |---|---|
-| [README.md](README.md) | Este documento: visão geral, conceitos e estrutura do repositório. |
-| [ARQUITETURA.md](ARQUITETURA.md) | Diagrama AWS, responsabilidades, fluxos, integrações, segurança e IAM. |
-| [IMPLANTACAO.md](IMPLANTACAO.md) | Passo a passo manual pelo console, variáveis de ambiente e publicação do frontend. |
-| [TESTES.md](TESTES.md) | Os 11 testes detalhados, com resultado esperado e validação no DynamoDB e no CloudWatch. |
+| **Route 53** | Cuida do endereço do site (DNS), por exemplo `rekognition-filmes.dev.inhesta.net`. |
+| **CloudFront** | Entrega o site com HTTPS e rapidez. É a porta de entrada do navegador. |
+| **S3 (frontend)** | Guarda os arquivos do site (HTML, CSS e JavaScript). O bucket é privado e só o CloudFront lê. |
+| **S3 (processamento)** | Guarda os vídeos enviados (`uploads/`), os resultados (`results/`) e as fotos dos atores (`portraits/`). |
+| **API Gateway** | Recebe as chamadas do site (`/config`, `/uploads`, `/videos`) e as repassa para a Lambda. |
+| **Lambda** | Roda o código Python sob demanda. São três funções, explicadas abaixo. |
+| **DynamoDB** | Banco de dados que guarda o status de cada vídeo (validando, analisando, concluído). |
+| **SNS** | Serviço de avisos. O Rekognition o usa para dizer "terminei". |
+| **Rekognition** | A IA que detecta rostos e reconhece celebridades. |
+| **IAM** | Controla quem pode fazer o quê. Cada Lambda tem um papel com o mínimo de permissões. |
+| **CloudWatch** | Guarda os logs de tudo, para investigar quando algo dá errado. |
 
-## Objetivo
+### As três Lambdas
 
-Mostrar, com um caso prático, como o Amazon Rekognition Video identifica pessoas conhecidas em um vídeo e como separar rostos reconhecidos de rostos sem identificação, sem reprocessar o vídeo a cada reprodução.
+- **`arv-api`**: atende o site. Gera o formulário de upload, informa o status dos vídeos e entrega links temporários para o vídeo e o JSON.
+- **`arv-validadora`**: acorda sozinha quando um vídeo chega no S3. Confere o arquivo e, se estiver tudo certo, pede as duas análises ao Rekognition.
+- **`arv-resultados`**: acorda quando o Rekognition avisa que terminou. Busca os resultados, cruza rostos e celebridades e grava o JSON final.
 
-## Conceitos de visão computacional
+## O caminho de um vídeo, passo a passo
 
-- **Detecção de rostos (Face Detection):** localiza rostos em cada instante do vídeo e retorna uma caixa delimitadora normalizada (valores de 0 a 1) e a confiança da detecção.
-- **Reconhecimento de celebridades (Celebrity Recognition):** identifica celebridades conhecidas e retorna nome, `celebrityId`, caixa e confiança da identificação. Rostos que não são celebridades não aparecem nessa análise.
-- **Caixa delimitadora (bounding box):** retângulo `left`, `top`, `width`, `height` relativo ao tamanho do quadro.
-- **IoU (Intersection over Union):** razão entre a área de interseção e a área de união de duas caixas. A aplicação usa o IoU para decidir se uma celebridade e um rosto detectado são a mesma pessoa (mínimo de 0,3).
-- **Confiança:** a confiança do rosto e a confiança da identificação são campos separados. Somente a segunda indica se o nome está correto (mínimo de 90).
-- **Análise assíncrona:** o Rekognition Video processa o vídeo em jobs, avisa por SNS e entrega os resultados paginados por `NextToken`.
+1. **Upload direto ao S3.** O site pede à API um formulário assinado e envia o vídeo direto ao S3. O arquivo nunca passa pela API, o que evita limites de tamanho e custo desnecessário.
+2. **Validação.** O S3 avisa a `arv-validadora` que chegou um arquivo novo. Ela confere o tamanho real, o formato MP4, o codec H.264 e a duração. Se algo estiver errado, o vídeo vira `REJECTED` e **nenhuma análise paga é iniciada**.
+3. **Análise assíncrona.** Se o vídeo é válido, a função inicia duas análises no Rekognition e anota no DynamoDB o status `ANALYZING`. A análise de vídeo demora, então o sistema não fica esperando: ele segue em frente e é avisado depois.
+4. **Aviso por SNS.** Quando cada análise termina, o Rekognition publica uma mensagem em um tópico SNS.
+5. **Resultados.** A `arv-resultados` é acionada pelo SNS, lê todas as páginas de resultado, faz a correlação e grava `results/{videoId}.json` no S3. O status passa a `COMPLETED`.
+6. **Reprodução.** O site consulta o status a cada 5 segundos. Quando está concluído, baixa o vídeo e o JSON por links temporários e desenha os retângulos sobre cada quadro.
 
-## Serviços utilizados
+Os estados possíveis de um vídeo são `VALIDATING`, `REJECTED`, `ANALYZING`, `PROCESSING_RESULTS`, `COMPLETED` e `FAILED`.
 
-Amazon Rekognition Video, Amazon S3, Amazon CloudFront (com Origin Access Control), Amazon API Gateway (HTTP API), AWS Lambda (Python 3.12 e Boto3), Amazon DynamoDB, Amazon SNS, AWS IAM e Amazon CloudWatch.
+### Por que não ficou tudo em uma função só?
 
-Operações do Rekognition usadas na primeira versão: `StartCelebrityRecognition`, `GetCelebrityRecognition`, `StartFaceDetection` e `GetFaceDetection`.
+Separar em três Lambdas permite dar a cada uma **só as permissões de que precisa**. A API, por exemplo, pode gravar em `uploads/`, mas não pode chamar o Rekognition. Se uma delas tiver algum problema, o estrago é pequeno. Esse é o princípio do **menor privilégio**, uma das práticas mais importantes de segurança na AWS.
 
-## Funcionalidades
+![Papel IAM da função API com permissões restritas](<imagens/imagem (14).png>)
 
-- Upload direto do navegador ao S3 por POST pré-assinado, com barra de progresso. O conteúdo do vídeo nunca passa pela API.
-- Validação local (extensão, tipo e tamanho) e validação no backend (tamanho real, contêiner MP4, codec `avc1`/`avc3` e duração) antes de qualquer chamada paga ao Rekognition.
-- Idempotência: escrita condicional no DynamoDB e `ClientRequestToken` determinístico evitam análises duplicadas em eventos repetidos.
-- Correlação entre rostos e celebridades, com tratamento de ambiguidade.
-- Player com retângulos verdes (reconhecido, com nome) e vermelhos ("Não identificado"), ajustados à área real do vídeo e atualizados a cada quadro.
-- Ficha do ator em destaque, com histerese para evitar trocas bruscas.
-- Galeria de atores distintos, sem duplicidade.
-- Biblioteca de vídeos: reabre vídeos já processados por URLs pré-assinadas, sem nova análise.
-- Interruptor de uploads (`uploadsEnabled` no item `CONFIG` do DynamoDB) para controlar custos sem novo deploy.
+## Cuidados com custo e repetição
 
-## Arquitetura resumida
+O Rekognition Video cobra por minuto de vídeo analisado, e cada vídeo gera duas análises. Por isso o projeto tem algumas travas:
 
-```
-Navegador -> CloudFront -> S3 (frontend)
-Navegador -> API Gateway -> Lambda API -> DynamoDB
-Navegador -> S3 (upload direto, uploads/{videoId}.mp4)
-S3 (evento) -> Lambda Validadora -> Rekognition (Start*)
-Rekognition -> SNS -> Lambda Resultados -> Rekognition (Get*) -> S3 (results/{videoId}.json)
-```
+- O vídeo é validado **antes** de qualquer chamada paga.
+- Existe um interruptor, o campo `uploadsEnabled` no item `CONFIG` do DynamoDB, que bloqueia novos envios sem precisar publicar nada de novo.
+- Eventos repetidos (algo comum em sistemas baseados em eventos) não geram análises duplicadas. O sistema usa uma escrita condicional no DynamoDB e um `ClientRequestToken` fixo para cada vídeo.
 
-O diagrama completo está em [ARQUITETURA.md](ARQUITETURA.md).
+## Resultado na prática
 
-## Fluxo
+O teste principal usou um vídeo de 28,5 segundos. Foram reconhecidos 7 atores, com 58 detecções registradas e as 2 análises concluídas. Em outros trailers, a galeria chegou a 10 atores no trailer de Avengers: Doomsday e a 5 atores no de Game of Thrones.
 
-1. O navegador valida o arquivo e pede ao `POST /uploads` um POST pré-assinado.
-2. O navegador envia o MP4 direto ao Bucket_Processamento.
-3. O evento do S3 aciona a Lambda_Validadora, que valida o vídeo e inicia as duas análises.
-4. Ao terminar, o Rekognition publica no tópico SNS. A Lambda_Resultados coleta todas as páginas, correlaciona e grava `results/{videoId}.json`.
-5. O vídeo passa a `COMPLETED`. O navegador consulta o status a cada 5 s, obtém URLs pré-assinadas (validade de até 1 hora) e reproduz o vídeo com as marcações.
+![Galeria com 10 atores reconhecidos em um trailer](<imagens/imagem (27).png>)
 
-Estados do vídeo: `VALIDATING`, `REJECTED`, `ANALYZING`, `PROCESSING_RESULTS`, `COMPLETED` e `FAILED`.
+![Peter Dinklage reconhecido, com os outros rostos da cena marcados como Não identificado](<imagens/imagem (30).png>)
 
-## Capturas de tela
+Note como o sistema se comporta de forma honesta: quando a IA não tem certeza, ela não inventa um nome. O rosto fica vermelho e o campo "ator em cena" diz que ninguém foi identificado.
 
-Substitua os espaços abaixo por capturas reais após a implantação (salve os arquivos em `frontend/img/` ou anexe-os ao repositório).
+A biblioteca guarda todos os vídeos já processados. Clicar em um deles abre o resultado na hora, sem nova análise.
 
-| Tela | Captura |
+![Biblioteca de vídeos concluídos e lista de celebridades reconhecidas](<imagens/imagem (29).png>)
+
+## O que aprendi
+
+- **Pense em eventos.** Em vez de uma função esperando a outra, cada etapa dispara a próxima: S3 chama a Lambda, a Lambda chama o Rekognition, o Rekognition avisa por SNS. Cada pedaço é simples e pode falhar sem derrubar o resto.
+- **Valide antes de gastar.** Checar o arquivo antes de chamar uma IA paga evita surpresa na fatura.
+- **Confiança importa.** A confiança do rosto e a confiança do nome são coisas diferentes. Só a segunda diz se o nome está certo.
+- **Nada de credenciais no navegador.** O site usa apenas links temporários gerados pelo backend. Os buckets são privados.
+- **Permissões pequenas.** Começar com o mínimo e liberar o necessário dá mais trabalho no início, mas evita riscos depois.
+
+## Documentação do projeto
+
+Cada documento tem prints reais do console da AWS e do site funcionando.
+
+| Documento | O que você encontra |
 |---|---|
-| Visão geral com o player e as marcações | _(inserir captura real)_ |
-| Ficha do ator em destaque | _(inserir captura real)_ |
-| Galeria de atores | _(inserir captura real)_ |
-| Biblioteca de vídeos e status | _(inserir captura real)_ |
+| [ARQUITETURA.md](ARQUITETURA.md) | Diagramas, responsabilidades de cada componente, fluxos, segurança e IAM. |
+| [IMPLANTACAO.md](IMPLANTACAO.md) | Passo a passo manual pelo console da AWS, com imagens de cada recurso criado. |
+| [TESTES.md](TESTES.md) | Testes automatizados e os 11 testes manuais, com capturas do resultado. |
+
+A implantação é feita **manualmente pelo console**, sem CloudFormation, Terraform ou CDK. A ideia é entender cada peça antes de automatizar. A região usada é `us-east-1`.
 
 ## Estrutura do repositório
 
 ```
 .
-├── README.md             Visão geral (este documento)
-├── ARQUITETURA.md        Arquitetura, fluxos, segurança e IAM
-├── IMPLANTACAO.md        Implantação manual pelo console
-├── TESTES.md             Os 11 testes
-├── .gitignore            Exclui vídeos, results/, .env, node_modules/ e __pycache__/
-├── frontend/             HTML5, CSS3 e JavaScript puro (sem dependências de execução)
-│   ├── index.html
-│   ├── config.js         apiBaseUrl, limites e parâmetros
-│   ├── css/styles.css
-│   ├── img/
-│   ├── js/
-│   │   ├── app.js        Integração da interface
-│   │   ├── api.js        Chamadas às rotas da API
-│   │   ├── uploader.js   Validação local e envio com progresso
-│   │   ├── library.js    Biblioteca, seleção e polling de 5 s
-│   │   ├── player.js     Player e ciclo de atualização por quadro
-│   │   ├── overlay.js    Canvas com retângulos verdes e vermelhos
-│   │   ├── geometry.js   Conversão de caixas normalizadas em pixels
-│   │   ├── timeline.js   Consulta temporal e suavização
-│   │   ├── spotlight.js  Escolha do ator em destaque com histerese
-│   │   ├── gallery.js    Galeria sem duplicidade
-│   │   ├── portraits.js  Foto autorizada ou recorte do quadro
-│   │   └── facesearch.js Conversão do facesearch.json (modo Coleção, opcional)
-│   └── tests/            node:test + fast-check (somente desenvolvimento)
-├── backend/              Python 3.12, Boto3, sem dependências de terceiros em produção
-│   ├── api/handler.py    POST /uploads, GET /videos, GET /videos/{videoId}, GET /config
-│   │                     (opcionais: POST /collection, POST /collection/index, POST /videos/{videoId}/facesearch)
-│   ├── validator/        handler.py, mp4.py (parser MP4), rules.py (regras e motivos)
-│   ├── results/          handler.py, claim.py, collect.py, correlate.py
-│   ├── common/           config.py, log.py, ddb.py, tokens.py
-│   └── tests/            pytest + hypothesis (somente desenvolvimento)
-└── iam/                  Políticas e configurações de referência em JSON
-    ├── api-role-policy.json
-    ├── validator-role-policy.json
-    ├── results-role-policy.json
-    ├── lambda-trust-policy.json
-    ├── rekognition-service-role-policy.json
-    ├── rekognition-service-role-trust.json
-    ├── sns-topic-access-policy.json
-    ├── frontend-bucket-policy.json
-    ├── processing-bucket-cors.json
-    └── processing-bucket-notification.json
+├── README.md, ARQUITETURA.md, IMPLANTACAO.md, TESTES.md
+├── imagens/     Capturas de tela usadas na documentação
+├── frontend/    HTML, CSS e JavaScript puro (sem login e sem credenciais AWS)
+├── backend/     Python 3.12 com Boto3
+│   ├── api/         Função arv-api
+│   ├── validator/   Função arv-validadora (inclui leitor de MP4)
+│   ├── results/     Função arv-resultados (coleta e correlação)
+│   ├── common/      Código compartilhado
+│   └── tests/       Testes com pytest e hypothesis
+└── iam/         Políticas e configurações em JSON, para copiar no console
 ```
 
-Os arquivos em `iam/` são apenas referência para copiar no console. Nenhum arquivo do repositório provisiona recursos na conta AWS.
+Os arquivos de `iam/` são apenas referência. Nenhum arquivo do repositório cria recursos sozinho na sua conta.
 
-## Como começar
-
-1. Leia [ARQUITETURA.md](ARQUITETURA.md) para entender os componentes.
-2. Siga [IMPLANTACAO.md](IMPLANTACAO.md) para criar os recursos manualmente e publicar o frontend.
-3. Execute os cenários de [TESTES.md](TESTES.md).
-
-Para rodar os testes automatizados localmente (apenas desenvolvimento):
+Para rodar os testes automatizados localmente:
 
 ```
 pytest backend/tests
 node --test frontend/tests
 ```
 
-## Evolução opcional
+## Evolução opcional: busca em coleção própria
 
-Pesquisa facial em coleção personalizada (`CreateCollection`, `IndexFaces`, `StartFaceSearch`, `GetFaceSearch`) com rostos de imagens autorizadas em `portraits/`. É **desligada por padrão** e não altera os resultados nativos: o JSON `results/{videoId}.json` e o status `COMPLETED` do fluxo principal continuam iguais.
+Existe um modo extra, desligado por padrão, que usa uma **coleção de rostos própria** (`CreateCollection`, `IndexFaces`, `StartFaceSearch`, `GetFaceSearch`) em vez da lista de celebridades do Rekognition. Ele permite reconhecer pessoas que você mesmo cadastrou, a partir de imagens em `portraits/`. Para ligar, defina `FACE_SEARCH_ENABLED=true` na função API. Os detalhes de configuração estão em [IMPLANTACAO.md](IMPLANTACAO.md) e o desenho em [ARQUITETURA.md](ARQUITETURA.md).
 
-**Como ativar:** defina `FACE_SEARCH_ENABLED=true` na API. Defina também `COLLECTION_ID` (padrão `amazon-rekognition-video-faces`), `SNS_TOPIC_ARN` e `REKOGNITION_ROLE_ARN` na API (a API passa a iniciar o job `StartFaceSearch`, que usa o mesmo tópico SNS e o mesmo papel de serviço do Rekognition da Lambda_Validadora). Com a variável vazia, as rotas abaixo respondem `403` e `GET /config` devolve `faceSearchEnabled: false`.
-
-**Rotas novas da API:**
-
-| Rota | O que faz |
-|---|---|
-| `POST /collection` | Cria a coleção (idempotente). |
-| `POST /collection/index` | Indexa os retratos de `portraits/` (`ExternalImageId` = `celebrityId`). Corpo opcional `{"celebrityIds": [...]}`. Pula os já indexados. |
-| `POST /videos/{videoId}/facesearch` | Inicia `StartFaceSearch` para um vídeo `COMPLETED` (`202`; repetir devolve `200` com o mesmo `jobId`). |
-| `GET /videos/{videoId}` | Passa a incluir `faceSearchStatus` (`IN_PROGRESS`, `COMPLETED` ou `FAILED`) e, com `COMPLETED`, `faceSearchUrl` (URL pré-assinada de `results/{videoId}.facesearch.json`, validade de até 3600 s). |
-
-**No navegador:** quando `GET /config` traz `faceSearchEnabled: true` e o vídeo está aberto, aparece o alternador **Nativo | Coleção** acima do player. O modo Coleção baixa o `facesearch.json` e o converte (`frontend/js/facesearch.js`) para o mesmo formato do modo nativo: a detecção é `recognized` se o melhor match tiver similaridade ≥ 80, senão `unidentified`. Overlay, destaque e galeria são reaproveitados. O modo Nativo não muda. O destaque e a galeria continuam exigindo confiança ≥ `minConfidence` (90), então matches com similaridade entre 80 e 90 aparecem como retângulo verde, mas não entram na ficha nem na galeria.
-
-**Custo:** o `StartFaceSearch` é cobrado por minuto de vídeo analisado, além do `IndexFaces` por imagem e do armazenamento dos vetores faciais da coleção. Cada vídeo com pesquisa facial passa a gerar uma terceira análise paga. Confira os valores atuais na página de preços do Amazon Rekognition antes de ativar.
+Esse modo gera uma terceira análise paga por vídeo, além do custo de indexar as imagens e de guardar os dados da coleção. Confira os preços atuais do Amazon Rekognition antes de ativar.
 
 ## Aviso
 

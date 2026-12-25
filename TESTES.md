@@ -148,6 +148,11 @@ Legenda de status do vídeo: `VALIDATING` → `ANALYZING` → `PROCESSING_RESULT
 
 ---
 
+
+![Seletor de arquivos aberto no botão Enviar vídeo, com a biblioteca de vídeos já processados ao fundo](<imagens/imagem (23).png>)
+
+*Figura: Seletor de arquivos aberto no botão Enviar vídeo, com a biblioteca de vídeos já processados ao fundo*
+
 ### Teste 2: Bloqueio de arquivo inválido
 
 **Objetivo:** confirmar que arquivos inválidos são barrados no navegador e, quando chegam ao S3, são rejeitados no backend sem chamar o Rekognition.
@@ -262,6 +267,15 @@ curl.exe -s -X POST "<API_URL>/uploads" -H "Content-Type: application/json" -d '
 
 ---
 
+
+![Samuel L. Jackson reconhecido (retângulo verde, confiança 98,6%) e outro rosto sem identificação (retângulo vermelho)](<imagens/imagem (26).png>)
+
+*Figura: Samuel L. Jackson reconhecido (retângulo verde, confiança 98,6%) e outro rosto sem identificação (retângulo vermelho)*
+
+![Ian McKellen reconhecido com confiança de 100%](<imagens/imagem (28).png>)
+
+*Figura: Ian McKellen reconhecido com confiança de 100%*
+
 ### Teste 5: Rostos não identificados
 
 **Objetivo:** confirmar que rostos detectados sem identificação confiável aparecem em vermelho.
@@ -286,6 +300,15 @@ curl.exe -s -X POST "<API_URL>/uploads" -H "Content-Type: application/json" -d '
 - `actors` fica vazio quando o vídeo não tem celebridades reconhecidas.
 
 ---
+
+
+![Cena de multidão com vários rostos marcados como Não identificado](<imagens/imagem (25).png>)
+
+*Figura: Cena de multidão com vários rostos marcados como Não identificado*
+
+![Rosto sem identificação em uma cena com dragão](<imagens/imagem (32).png>)
+
+*Figura: Rosto sem identificação em uma cena com dragão*
 
 ### Teste 6: Vários atores na mesma cena
 
@@ -313,6 +336,11 @@ curl.exe -s -X POST "<API_URL>/uploads" -H "Content-Type: application/json" -d '
 
 ---
 
+
+![Peter Dinklage em destaque, com vários rostos sem identificação na mesma cena](<imagens/imagem (30).png>)
+
+*Figura: Peter Dinklage em destaque, com vários rostos sem identificação na mesma cena*
+
 ### Teste 7: Atualização do ator em destaque
 
 **Objetivo:** confirmar a histerese do Seletor_Destaque (retenção de 1500 ms e desafio de 800 ms).
@@ -339,6 +367,15 @@ curl.exe -s -X POST "<API_URL>/uploads" -H "Content-Type: application/json" -d '
 - Opcional: execute `node --test frontend/tests` e confirme as propriedades 15 e 16.
 
 ---
+
+
+![Emilia Clarke em destaque e a galeria com cinco atores](<imagens/imagem (31).png>)
+
+*Figura: Emilia Clarke em destaque e a galeria com cinco atores*
+
+![Cena sem ator identificado: a ficha fica vazia e a galeria é mantida](<imagens/imagem (33).png>)
+
+*Figura: Cena sem ator identificado: a ficha fica vazia e a galeria é mantida*
 
 ### Teste 8: Galeria sem duplicidade
 
@@ -369,6 +406,11 @@ curl.exe -s -X POST "<API_URL>/uploads" -H "Content-Type: application/json" -d '
 
 ---
 
+
+![Galeria com 10 atores distintos, sem repetição](<imagens/imagem (27).png>)
+
+*Figura: Galeria com 10 atores distintos, sem repetição*
+
 ### Teste 9: Reprodução sem nova análise
 
 **Objetivo:** confirmar que reabrir um vídeo concluído não chama o Rekognition nem gera custo.
@@ -396,6 +438,11 @@ curl.exe -s -X POST "<API_URL>/uploads" -H "Content-Type: application/json" -d '
 - Os buckets continuam privados: abrir a URL do objeto sem assinatura retorna `AccessDenied`.
 
 ---
+
+
+![Biblioteca com quatro vídeos concluídos e a lista de celebridades reconhecidas](<imagens/imagem (29).png>)
+
+*Figura: Biblioteca com quatro vídeos concluídos e a lista de celebridades reconhecidas*
 
 ### Teste 10: Falhas e eventos repetidos
 
@@ -490,6 +537,11 @@ fields @timestamp, @message
 - Nenhuma função IAM compartilhada entre as três Lambdas; nenhum `*` em recursos que podem ser delimitados.
 
 ---
+
+
+![Itens da tabela arv-status: três vídeos concluídos e o item CONFIG](<imagens/imagem (3).png>)
+
+*Figura: Itens da tabela arv-status: três vídeos concluídos e o item CONFIG*
 
 ### Teste opcional 12: Alternador Nativo | Coleção
 
