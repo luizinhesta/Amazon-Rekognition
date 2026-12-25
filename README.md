@@ -1,4 +1,4 @@
-# AI Movie Recognition: reconhecendo atores em vídeos com Amazon Rekognition
+# Amazon Rekognition: Reconhecimento Facial em Vídeos
 
 ![Capa do projeto: Amazon Rekognition, reconhecimento facial em vídeos](imagens/capa-amazon-rekognition-v4.png)
 
@@ -120,37 +120,3 @@ Cada documento tem prints reais do console da AWS e do site funcionando.
 
 A implantação é feita **manualmente pelo console**, sem CloudFormation, Terraform ou CDK. A ideia é entender cada peça antes de automatizar. A região usada é `us-east-1`.
 
-## Estrutura do repositório
-
-```
-.
-├── README.md, ARQUITETURA.md, IMPLANTACAO.md, TESTES.md
-├── imagens/     Capturas de tela usadas na documentação
-├── frontend/    HTML, CSS e JavaScript puro (sem login e sem credenciais AWS)
-├── backend/     Python 3.12 com Boto3
-│   ├── api/         Função arv-api
-│   ├── validator/   Função arv-validadora (inclui leitor de MP4)
-│   ├── results/     Função arv-resultados (coleta e correlação)
-│   ├── common/      Código compartilhado
-│   └── tests/       Testes com pytest e hypothesis
-└── iam/         Políticas e configurações em JSON, para copiar no console
-```
-
-Os arquivos de `iam/` são apenas referência. Nenhum arquivo do repositório cria recursos sozinho na sua conta.
-
-Para rodar os testes automatizados localmente:
-
-```
-pytest backend/tests
-node --test frontend/tests
-```
-
-## Evolução opcional: busca em coleção própria
-
-Existe um modo extra, desligado por padrão, que usa uma **coleção de rostos própria** (`CreateCollection`, `IndexFaces`, `StartFaceSearch`, `GetFaceSearch`) em vez da lista de celebridades do Rekognition. Ele permite reconhecer pessoas que você mesmo cadastrou, a partir de imagens em `portraits/`. Para ligar, defina `FACE_SEARCH_ENABLED=true` na função API. Os detalhes de configuração estão em [IMPLANTACAO.md](IMPLANTACAO.md) e o desenho em [ARQUITETURA.md](ARQUITETURA.md).
-
-Esse modo gera uma terceira análise paga por vídeo, além do custo de indexar as imagens e de guardar os dados da coleção. Confira os preços atuais do Amazon Rekognition antes de ativar.
-
-## Aviso
-
-Use apenas vídeos e imagens que você tem autorização para processar. Os nomes, as confianças e as fotos exibidos vêm somente do JSON de resultados ou de arquivos autorizados.

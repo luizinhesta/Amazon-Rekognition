@@ -21,3 +21,26 @@ venv/
 # Pacotes zip das Lambdas (gerados na implantação)
 backend/dist/
 *.zip
+# Kiro (specs e configurações locais do assistente)
+.kiro/
+
+# Editores e sistema operacional
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs e cobertura de testes
+*.log
+npm-debug.log*
+coverage/
+.coverage
+htmlcov/
+.nyc_output/
+
+# Chaves e credenciais
+*.pem
+*.key
+.aws/
